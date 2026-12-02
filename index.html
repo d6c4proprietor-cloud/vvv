@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ヴヴヴ判別">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>ヴヴヴ設定判別</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 実戦中に片手で叩く計数機。短く、数字が主役。
+   IDEA: コクピットの計器盤。設定ごとのゲージが入力のたびに動く。
+   PICTURE: 上部に設定1〜6の事後確率ゲージと「4以上」の大きな数字。
+   COLOUR/TYPE: 機体の赤 #d0102a、深い黒、白。Zen Kaku Gothic New。
+   LAYOUT: 機種タブ → ゲージ → 入力群（折りたたみ）。600px以下は1列。 */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f2,#0e0d10);--card:light-dark(#fff,#19171c);--ink:light-dark(#141215,#f1eef0);--mut:light-dark(#6a6468,#a49ca2);--red:#d0102a;--red2:light-dark(#fde7ea,#3a0e16);--line:light-dark(#e4dfe2,#2c282f);--ok:light-dark(#1d6b52,#5fd0a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+header{background:#0e0d10;color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 0 max(4vw,16px,env(safe-area-inset-left));border-bottom:4px solid var(--red)}
+h1{margin:0 0 12px;font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:900;text-wrap:balance}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:10px 10px 0 0;font:700 16px inherit;font-family:inherit;background:#2a272d;color:#cfc8cd;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--red);color:#fff}
+main{max-width:860px;margin:0 auto;padding:16px max(4vw,12px) calc(60px + env(safe-area-inset-bottom))}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+.res{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:sticky;top:0;z-index:5;box-shadow:0 8px 20px -14px #0006}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.big b{font-size:clamp(38px,10vw,56px);font-weight:900;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.big span{color:var(--mut);font-size:14px}
+.bars{display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:3.4em minmax(0,1fr) 4.2em;align-items:center;gap:8px;font-size:14px}
+.trk{height:20px;background:var(--red2);border-radius:5px;overflow:hidden}
+.trk i{display:block;height:100%;background:var(--red);width:0;transition:width .35s}
+.bar.out{opacity:.35}.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{margin-top:8px;font-size:14px;color:var(--mut)}
+.warn{color:var(--red);font-weight:700}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px}
+summary{padding:14px 16px;font-weight:900;cursor:pointer;min-height:48px}
+.body{padding:0 16px 14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row label{flex:1;font-size:15px}.row small{display:block;color:var(--mut);font-size:13px}
+.cnt{display:flex;align-items:center;gap:4px}
+.cnt button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px inherit;cursor:pointer}
+.cnt button.p{background:var(--red);color:#fff;border-color:var(--red)}
+.cnt input,.num{width:76px;height:44px;text-align:center;font:700 16px inherit;font-family:inherit;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.num{width:110px}
+.chk{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.chk:first-child{border-top:0}.chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.tag{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--red2);color:var(--red);white-space:nowrap;margin-left:auto}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.act{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.act button{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px inherit;font-family:inherit;cursor:pointer}
+.lg-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.lg-in .full{grid-column:1/-1}.tag2.c{background:var(--line);color:var(--ink)}
+.lg-in select,#lgM{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px inherit;font-family:inherit;padding:0 10px}
+#lgM{grid-column:1/-1}.addb{grid-column:1/-1;min-height:46px;border:0;border-radius:10px;background:var(--red);color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.lg{list-style:none;margin:12px 0 0;padding:0;max-height:280px;overflow-y:auto}
+.lg li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.lg b{flex:none;font-size:14px;white-space:nowrap}.lm{flex:1;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.tag2{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--red2);color:var(--red);white-space:nowrap}
+.lg button{width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;flex:none}
+.at-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.at-in label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+.at-in input[type=number],#aM{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:700 16px inherit;font-family:inherit;padding:0 10px;width:100%}
+#aM{font-weight:400}.at-in .full{grid-column:1/-1}
+.at-in .ck{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--red)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kpi div{background:var(--bg);border-radius:10px;padding:8px 10px}.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpi span{font-size:12px;color:var(--mut)}
+.lg li{flex-wrap:wrap}
+.zone{margin-top:6px}.zone .bar{grid-template-columns:7.5em minmax(0,1fr) 3.2em}.zone .bar span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.foot{font-size:13px;color:var(--mut);margin-top:22px}
+@media(prefers-reduced-motion:reduce){.trk i{transition:none}}
+@media(max-width:600px){.res{border-radius:0 0 16px 16px;margin:0 calc(-1*max(4vw,12px));border-inline:0}.bar{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ヴヴヴ 設定判別</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-v1" data-m="v1">初代ヴヴヴ</button>
+    <button role="tab" id="t-v2" data-m="v2">ヴヴヴ2</button>
+  </div>
+</header>
+<main>
+  <section class="res" aria-live="polite">
+    <div class="big"><b id="hi">—</b><span id="hiL">設定4以上の確率</span></div>
+    <div class="bars" id="bars"></div>
+    <div class="sub" id="sub"></div>
+  </section>
+  <div id="form"></div>
+  <div class="act">
+    <button id="reset">この機種の入力とメモをリセット</button>
+  </div>
+  <p class="foot">各要素の確率を掛け合わせたベイズ推定です。数値は解析サイト（p-town、なな徒、アルテマ）の公表値で、「推定」表示は設定1・6の間を補間した仮の値。示唆のみで出現率不明の要素は「以上濃厚」の否定にだけ使います。判別はあくまで目安。</p>
+</main>
+<script>
+{
+const M={
+ v1:{name:'初代ヴヴヴ',zones:['100G','200G','300G','400G','500G','600G','700G','800G','900G','1000G（天井）','ゾーン外','引き戻し'],subL:'マス色',subs:['白','青','赤'],atNote:'超革命ラッシュのセット開始時に50G・100Gが選ばれるとハラキリドライブ。設定6は設定1の約3倍選ばれやすいとされますが、設定別の数値が未公表なので判別の計算には入れず、記録と発生率の表示だけにしています。',kinds:['CZ','革命ボーナス','決戦ボーナス','AT直撃','天井'],S:[1,2,3,4,5,6],rate:[97.3,98.3,100.8,103.2,107.9,114.9],
+  groups:[
+   {t:'通常時',items:[
+    {k:'g',type:'games',l:'総ゲーム数'},
+    {k:'cz',type:'bin',l:'CZ（共闘Vチャレンジ）回数',p:[1/277,1/275,1/274,1/269,1/264,1/258],n:'g'},
+    {k:'bo',type:'bin',l:'ボーナス初当たり回数',p:[1/519,1/516,1/514,1/507,1/499,1/490],n:'g'}]},
+   {t:'革命ボーナス',items:[
+    {k:'rb',type:'cnt',l:'革命ボーナス回数'},
+    {k:'mr',type:'bin',l:'うちマリエ覚醒',s:'最終ゲームで判明',p:[.05,.06,.07,.09,.10,.13],n:'rb'}]},
+   {t:'CZ・ボーナス終了画面',multi:true,items:[
+    {k:'e1',l:'白枠（2人）',s:'デフォルト',p:[79,77,75,75,75,74]},
+    {k:'e2',l:'白枠（3人）',s:'奇数示唆',p:[10,8,10,5,10,5]},
+    {k:'e3',l:'白枠（4人）',s:'偶数示唆',p:[8,10,7,10,5,10]},
+    {k:'e4',l:'紫枠（男性キャラ）',s:'高設定示唆・弱',p:[2,2,4,4,4,4]},
+    {k:'e5',l:'紫枠（水着）',s:'高設定示唆・強',p:[1,1,2,2,2,3]},
+    {k:'e6',l:'赤枠（ドルシア軍5人）',s:'設定2以上',p:[0,2,2,2,2,2]},
+    {k:'e7',l:'赤枠（ドルシア軍6人）',s:'設定4以上',p:[0,0,0,2,2,1]},
+    {k:'e8',l:'金枠',s:'設定6',p:[0,0,0,0,0,1]}]},
+   {t:'確定・濃厚演出',items:[
+    {k:'f1',type:'flag',l:'超革命ラッシュ ラウンド画面「ビーストハイ」',min:4},
+    {k:'f2',type:'flag',l:'ラウンド画面「リーゼロッテ」',min:6},
+    {k:'f3',type:'flag',l:'獲得枚数「456over」',min:4},
+    {k:'f4',type:'flag',l:'獲得枚数「555over」',min:5},
+    {k:'f5',type:'flag',l:'獲得枚数「666over」',min:6}]}]},
+ v2:{name:'ヴヴヴ2',zones:['1周期','2周期','3周期','4周期','5周期','6周期（天井）','電脳ゾーン','引き戻し','999G天井','1500G天井'],hd:[.06,.06,.15,.15,.15],atNote:'ハラキリドライブは「連数あたり」で判別に反映（設定1・2は15〜20連に1回、設定4以上は6〜8連に1回で計算）。有利区間リセット後は発生率が上がるため、リセット後の連を含むATはチェックを入れると計算から外れます。20G継続は高設定優遇ですが数値未公表のため表示のみ。',subL:'規定pt',subs:['100pt','200pt','400pt','600pt','その他','マギウスマーク'],kinds:['CZ','革命ボーナス','決戦ボーナス','AT直撃','引き戻し','天井'],S:[1,2,4,5,6],rate:null,
+  groups:[
+   {t:'通常時',items:[
+    {k:'g',type:'games',l:'総ゲーム数'},
+    {k:'hit',type:'bin',l:'初当たり回数',s:'ボーナス＋AT直撃',p:[1/476,1/473,1/464,1/459,1/456],n:'g'},
+    {k:'rev',type:'bin',l:'うち革命ボーナス＋AT直撃',s:'設定2・4・5は推定',p:[.55,.56,.58,.59,.60],n:'hit'},
+    {k:'bar',type:'cnt',l:'BAR揃い回数'},
+    {k:'bat',type:'bin',l:'うちAT直撃',s:'残りはルーンドライブ',p:[.03,.04,.05,.06,.07],n:'bar'}]},
+   {t:'CZ・ボーナス・AT終了画面',multi:true,custom:true,items:[
+    {k:'e1',l:'白枠（コクピット）',s:'デフォルト',p:[74,65,60,60,60]},
+    {k:'e2',l:'青枠（ライゾウ）',s:'奇数・高設定示唆',p:[8,5,5,10,5]},
+    {k:'e3',l:'青枠（サキ）',s:'偶数示唆',p:[8,10,10,5,10]},
+    {k:'e4',l:'赤枠（コクピット）',s:'高設定示唆・弱',p:[7,7,9,9,9]},
+    {k:'e5',l:'赤枠（男性4人／ドルシア軍）',s:'高設定示唆・強',p:[3,3,6,6,6]},
+    {k:'e6',l:'紫枠（サキ＆ショーコ）',s:'設定2以上',p:[0,10,8,8,7]},
+    {k:'e7',l:'銀枠（ピノ＆プルー）',s:'設定4以上',p:[0,0,2,2,2]},
+    {k:'e8',l:'金枠（全員集合）',s:'設定6',p:[0,0,0,0,1]}]},
+   {t:'サブ液晶バッフェ',items:[
+    {k:'bf',type:'cnt',l:'バッフェ出現回数',s:'引き戻し後1G目・以降100Gごと'},
+    {k:'bfm',type:'bin',l:'うち有人タイプ',s:'偶数示唆（差は小さい）',p:[.45,.55,.55,.45,.55],n:'bf'}]},
+   {t:'ラウンド開始画面（10の倍数セット）',items:[
+    {k:'rd',type:'cnt',l:'10の倍数セット到達回数'},
+    {k:'rm',type:'bin',l:'うちマリエ（水着）',s:'高設定示唆・弱',p:[.05,.05,.09,.09,.09],n:'rd'},
+    {k:'rr',type:'bin',l:'うちルーン漏れ1号機',s:'高設定示唆・強',p:[.005,.005,.01,.01,.01],n:'rd'}]},
+   {t:'確定・濃厚演出',items:[
+    {k:'f1',type:'flag',l:'ラウンド画面「200年後のサキ」',min:4},
+    {k:'f2',type:'flag',l:'ラウンド画面「リーゼロッテ」',min:6},
+    {k:'f3',type:'flag',l:'ハラキリチャレンジ中 夢夢ちゃん（ピース／群）',min:4},
+    {k:'f4',type:'flag',l:'獲得枚数「456 OVER」',min:4},
+    {k:'f5',type:'flag',l:'獲得枚数「555 OVER」',min:5},
+    {k:'f6',type:'flag',l:'獲得枚数「666 OVER」',min:6},
+    {k:'f7',type:'flag',l:'初期G数 +22G',min:2},
+    {k:'f8',type:'flag',l:'初期G数 +44G',min:4},
+    {k:'f9',type:'flag',l:'初期G数 +66G',min:6},
+    {k:'fa',type:'flag',l:'マギウスマーク4個',min:4},
+    {k:'fb',type:'flag',l:'マギウスマーク5個',min:5},
+    {k:'fc',type:'flag',l:'マギウスマーク6個',min:6},
+    {k:'fd',type:'flag',l:'AT終了画面 ディスプレイ背景',min:6}]}]}
+};
+let mode='v1',st={};
+const load=m=>{try{return JSON.parse(localStorage.getItem('vvv-'+m))||{}}catch(e){return{}}};
+const save=()=>{try{localStorage.setItem('vvv-'+mode,JSON.stringify(st))}catch(e){}};
+try{mode=localStorage.getItem('vvv-mode')||'v1'}catch(e){}
+const $=id=>document.getElementById(id);
+const v=k=>Math.max(0,+st[k]||0);
+
+function render(){
+ const m=M[mode];st=load(mode);
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===mode));
+ let h=`<details open id="logbox"><summary>当選ゾーンメモ</summary><div class="body">
+  <div class="lg-in"><select id="lgZ" aria-label="当選ゾーン">${m.zones.map(x=>`<option>${x}</option>`).join('')}</select>
+  <select id="lgT" aria-label="当選の種類">${m.kinds.map(x=>`<option>${x}</option>`).join('')}</select>
+  <select id="lgC" aria-label="${m.subL}" class="full"><option value="">${m.subL}（任意）</option>${m.subs.map(x=>`<option>${x}</option>`).join('')}</select>
+  <input id="lgM" type="text" placeholder="メモ（契機・モードなど）" aria-label="メモ">
+  <button id="lgAdd" class="addb">追加</button></div>
+  <div id="lgList"></div></div></details>
+ <details open><summary>AT（革命ラッシュ）メモ</summary><div class="body">
+  <div class="at-in">
+   <label>連数<input id="aS" type="number" inputmode="numeric" min="1" placeholder="0"></label>
+   <label>獲得枚数<input id="aC" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+   <label>ハラキリドライブ<input id="aH" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+   ${mode==='v2'?'<label>20G継続<input id="a20" type="number" inputmode="numeric" min="0" placeholder="0"></label>':'<label>追撃ドライブ<input id="a20" type="number" inputmode="numeric" min="0" placeholder="0"></label>'}
+   <label class="ck"><input id="aU" type="checkbox">超革命ラッシュ到達</label>
+   <label class="ck"><input id="aB" type="checkbox">引き戻し${mode==='v2'?'あり':'（あり）'}</label>
+   <label class="ck full"><input id="aR" type="checkbox">有利区間リセット後の連を含む${mode==='v2'?'（判別の計算から外す）':''}</label>
+   <input id="aM" class="full" type="text" placeholder="メモ（ラウンド画面・枚数表示など）" aria-label="ATメモ">
+   <button id="aAdd" class="addb">ATを記録</button>
+  </div>
+  <div id="atList"></div>
+  <p class="note">${m.atNote}</p></div></details>`;
+ m.groups.forEach((g,gi)=>{
+  h+=`<details ${gi<1?'open':''}><summary>${g.t}</summary><div class="body">`;
+  if(g.custom)h+=`<label class="chk"><input type="checkbox" data-k="cust" ${st.cust?'checked':''}>終了画面カスタムあり（デモ画面で報知）<span class="tag">計算から除外</span></label>`;
+  g.items.forEach(it=>{
+   if(it.type==='flag'){h+=`<label class="chk"><input type="checkbox" data-k="${it.k}" ${st[it.k]?'checked':''}>${it.l}<span class="tag">${it.min===6?'設定6':'設定'+it.min+'以上'}</span></label>`;return}
+   if(it.type==='games'){h+=`<div class="row"><label for="i-${it.k}">${it.l}</label><input class="num" id="i-${it.k}" data-k="${it.k}" type="number" inputmode="numeric" min="0" value="${st[it.k]||''}" placeholder="0"></div>`;return}
+   h+=`<div class="row"><label for="i-${it.k}">${it.l}${it.s?`<small>${it.s}</small>`:''}</label><div class="cnt"><button data-d="-1" data-k="${it.k}" aria-label="${it.l}を減らす">−</button><input id="i-${it.k}" data-k="${it.k}" type="number" inputmode="numeric" min="0" value="${v(it.k)}"><button class="p" data-d="1" data-k="${it.k}" aria-label="${it.l}を増やす">＋</button></div></div>`;
+  });
+  if(g.multi)h+=`<p class="note">出現率（%）は設定別の公表値。0%の設定は出現した時点で否定されます。</p>`;
+  h+='</div></details>';
+ });
+ $('form').innerHTML=h;renderLog();renderAT();calc();
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function atSum(c){const a=(st.at||[]).filter(x=>!c||!x.r);return a.reduce((s,x)=>({n:s.n+1,s:s.s+x.s,c:s.c+x.c,h:s.h+x.h,t:s.t+x.t,u:s.u+(x.u?1:0),b:s.b+(x.b?1:0)}),{n:0,s:0,c:0,h:0,t:0,u:0,b:0})}
+function renderAT(){
+ const a=st.at||[];
+ if(!a.length){$('atList').innerHTML='<p class="note">ATが終わるたびに連数とハラキリドライブ回数を記録すると、合計と発生率が出ます。</p>';return}
+ const S=atSum(),two=mode==='v2';
+ $('atList').innerHTML=`<div class="kpi"><div><b>${S.n}</b><span>AT回数</span></div><div><b>${(S.s/S.n).toFixed(1)}</b><span>平均連数</span></div><div><b>${S.h?'1/'+(S.s/S.h).toFixed(1):'—'}</b><span>ハラキリ（連あたり）</span></div><div><b>${S.s?(S.t/S.s*100).toFixed(0)+'%':'—'}</b><span>${two?'20G継続率':'追撃（連あたり）'}</span></div><div><b>${S.u}</b><span>超革命到達</span></div><div><b>${S.c.toLocaleString()}</b><span>総獲得枚数</span></div></div>
+ <ol class="lg">${a.map((x,i)=>`<li><b>${x.s}連</b><span class="tag2">${x.c.toLocaleString()}枚</span>${x.h?`<span class="tag2">HD×${x.h}</span>`:''}${x.t?`<span class="tag2 c">${two?'20G':'追撃'}×${x.t}</span>`:''}${x.u?'<span class="tag2 c">超革命</span>':''}${x.b?'<span class="tag2 c">引戻</span>':''}${x.r?'<span class="tag2 c">リセット後</span>':''}<span class="lm">${esc(x.m||'')}</span><button data-adel="${i}" aria-label="${x.s}連の記録を削除">×</button></li>`).reverse().join('')}</ol>`;
+}
+function renderLog(){
+ const lg=st.log||[];
+ const m=M[mode];
+ lg.forEach(x=>{if(x.z===undefined&&x.g!==undefined){x.z=mode==='v1'?(Math.min(10,Math.max(1,Math.ceil(x.g/100)))*100+'G'+(x.g>1000?'（天井）':'')):x.g+'G'}});
+ if(!lg.length){$('lgList').innerHTML=`<p class="note">当選した${mode==='v1'?'前兆マップのゾーン':'周期'}と種類を入れると、ここに履歴とゾーン別の回数が出ます。</p>`;return}
+ const b={};lg.forEach(x=>b[x.z]=(b[x.z]||0)+1);
+ const ord=z=>{const i=m.zones.indexOf(z);return i<0?999:i};
+ const mxb=Math.max(...Object.values(b));
+ const zones=Object.keys(b).sort((a,c)=>ord(a)-ord(c)).map(z=>`<div class="bar"><span>${esc(z)}</span><div class="trk"><i style="width:${b[z]/mxb*100}%"></i></div><em>${b[z]}回</em></div>`).join('');
+ $('lgList').innerHTML=`<ol class="lg">${lg.map((x,i)=>`<li><b>${esc(x.z)}</b><span class="tag2">${esc(x.t)}</span>${x.c?`<span class="tag2 c">${esc(x.c)}</span>`:''}<span class="lm">${esc(x.m||'')}</span><button data-del="${i}" aria-label="${esc(x.z)}の記録を削除">×</button></li>`).reverse().join('')}</ol>
+ <p class="note">${lg.length}件</p><div class="bars zone">${zones}</div>`;
+}
+
+function calc(){
+ const m=M[mode],S=m.S,L=S.map(()=>0),notes=[];let ev=0;
+ m.groups.forEach(g=>{
+  if(g.multi){
+   if(g.custom&&st.cust)return;
+   g.items.forEach(it=>{const c=v(it.k);if(!c)return;ev+=c;
+    const tot=S.map((_,i)=>g.items.reduce((a,x)=>a+x.p[i],0));
+    S.forEach((_,i)=>L[i]+=it.p[i]?c*Math.log(it.p[i]/tot[i]):-Infinity)});
+   return}
+  g.items.forEach(it=>{
+   if(it.type==='flag'&&st[it.k]){ev++;S.forEach((s,i)=>{if(s<it.min)L[i]=-Infinity})}
+   if(it.type==='bin'){const n=v(it.n),k=v(it.k);
+    if(k>n&&n>0){notes.push(`「${it.l}」が母数を超えています`);return}
+    const N=it.n==='g'?n:n;if(!N)return;ev+=1;
+    S.forEach((_,i)=>{const p=it.p[i];L[i]+=k*Math.log(p)+(N-k)*Math.log(1-p)})}
+  })});
+ if(m.hd){const A=atSum(1);if(A.s&&A.h<=A.s){ev++;S.forEach((_,i)=>{const p=m.hd[i];L[i]+=A.h*Math.log(p)+(A.s-A.h)*Math.log(1-p)})}}
+ const mx=Math.max(...L);let P;
+ if(mx===-Infinity){P=S.map(()=>0);notes.push('入力が矛盾しています（全設定が否定）')}
+ else{const e=L.map(x=>Math.exp(x-mx)),s=e.reduce((a,b)=>a+b,0);P=e.map(x=>x/s)}
+ $('bars').innerHTML=S.map((s,i)=>`<div class="bar ${P[i]<0.0005?'out':''}"><span>設定${s}</span><div class="trk"><i style="width:${(P[i]*100).toFixed(1)}%"></i></div><em>${(P[i]*100).toFixed(1)}%</em></div>`).join('');
+ const hi=S.reduce((a,s,i)=>a+(s>=4?P[i]:0),0);
+ $('hi').textContent=mx===-Infinity?'—':(hi*100).toFixed(1)+'%';
+ let sub=ev?'':'入力するとゲージが動きます（初期値は全設定均等）。';
+ if(m.rate&&mx!==-Infinity){const r=S.reduce((a,_,i)=>a+P[i]*m.rate[i],0);sub+=(sub?' ':'')+`期待機械割 ${r.toFixed(1)}%`}
+ const gm=v('g');if(gm&&gm<3000&&!S.some((_,i)=>P[i]>0.9))sub+=(sub?'・':'')+'3000G未満は確率の差がまだ小さめ';
+ $('sub').innerHTML=sub+(notes.length?` <span class="warn">${notes.join('／')}</span>`:'');
+}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.m){mode=t.dataset.m;try{localStorage.setItem('vvv-mode',mode)}catch(_){}render();return}
+ if(t.dataset.d){const k=t.dataset.k;st[k]=Math.max(0,v(k)+ +t.dataset.d);$('i-'+k).value=st[k];save();calc();return}
+ if(t.id==='lgAdd'){
+  (st.log=st.log||[]).push({z:$('lgZ').value,t:$('lgT').value,c:$('lgC').value,m:$('lgM').value.trim().slice(0,60)});
+  $('lgM').value='';$('lgC').value='';save();renderLog();return}
+ if(t.id==='aAdd'){const n=id=>Math.max(0,parseInt($(id).value)||0);const s=n('aS');if(!s){$('aS').focus();return}
+  (st.at=st.at||[]).push({s,c:n('aC'),h:Math.min(n('aH'),s),t:n('a20'),u:$('aU').checked,b:$('aB').checked,r:$('aR').checked,m:$('aM').value.trim().slice(0,80)});
+  ['aS','aC','aH','a20','aM'].forEach(id=>$(id).value='');$('aU').checked=$('aB').checked=$('aR').checked=false;save();renderAT();calc();return}
+ if(t.dataset.adel!==undefined){st.at.splice(+t.dataset.adel,1);save();renderAT();calc();return}
+ if(t.dataset.del!==undefined){st.log.splice(+t.dataset.del,1);save();renderLog();return}
+ if(t.id==='reset'){
+  if(!t.dataset.arm){t.dataset.arm=1;t.textContent='もう一度押すと全部消えます';setTimeout(()=>{delete t.dataset.arm;t.textContent='この機種の入力とメモをリセット'},3000);return}
+  delete t.dataset.arm;t.textContent='この機種の入力とメモをリセット';st={};save();render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lgM'){e.preventDefault();$('lgAdd').click()}});
+document.addEventListener('input',e=>{
+ const t=e.target;if(!t.dataset||!t.dataset.k)return;
+ st[t.dataset.k]=t.type==='checkbox'?t.checked:Math.max(0,parseInt(t.value)||0);save();calc();
+});
+render();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
